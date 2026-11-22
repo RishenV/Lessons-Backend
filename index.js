@@ -2,6 +2,9 @@ const express = require('express');
 const app = express();
 const PORT = process.env.PORT || 3200;
 const path = require('path');
+const morgan = require('morgan');
+
+app.use(morgan(':method :url :status :res[content-length] - :response-time ms'));
 
 //Load and serve static images
 app.use('/images', express.static(path.join(__dirname, 'images')));
@@ -11,9 +14,6 @@ app.use('/images', function(req, res) {
         message: "Image not found"
     });
 });
-
-const morgan = require('morgan');
-app.use(morgan('morgan:method :url :status :res[content-length] - :response-time ms'));
 
 const cors = require('cors');
 app.use(cors());
@@ -43,6 +43,57 @@ async function connectToMongoDB() {
 }
 
 connectToMongoDB();
+
+// GET: Search lessons across subject, location, price, and available spaces
+app.get("/lessons/search", async function(request, response) {
+    const searchTerm = request.query.q;
+
+    if (typeof searchTerm !== "string" || !searchTerm.trim()) {
+        return response.status(400).json({
+            error: "A search term is required."
+        });
+    }
+
+    const searchPattern = searchTerm.trim().replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+    );
+    const searchableFields = ["subject", "location", "price", "spaces"];
+    const matchingFields = searchableFields.map(field => ({
+        $regexMatch: {
+            input: {
+                $convert: {
+                    input: `$${field}`,
+                    to: "string",
+                    onError: "",
+                    onNull: ""
+                }
+            },
+            regex: searchPattern,
+            options: "i"
+        }
+    }));
+
+    try {
+        const collection = db1.collection("Lesson");
+        const results = await collection.aggregate([
+            {
+                $match: {
+                    $expr: {
+                        $or: matchingFields
+                    }
+                }
+            }
+        ]).toArray();
+
+        response.json(results);
+    } catch (error) {
+        console.error(error);
+        response.status(500).json({
+            error: "Unable to search lessons."
+        });
+    }
+});
 
 // GET: Retrieve all lessons
 app.get("/lessons", async function(request, response) {
