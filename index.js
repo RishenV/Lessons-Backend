@@ -3,6 +3,15 @@ const app = express();
 const PORT = process.env.PORT || 3200;
 const path = require('path');
 
+//Load and serve static images
+app.use('/images', express.static(path.join(__dirname, 'images')));
+
+app.use('/images', function(req, res) {
+    res.status(404).json({
+        message: "Image not found"
+    });
+});
+
 const morgan = require('morgan');
 app.use(morgan('morgan:method :url :status :res[content-length] - :response-time ms'));
 
