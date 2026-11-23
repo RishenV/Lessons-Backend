@@ -58,7 +58,17 @@ app.get("/lessons/search", async function(request, response) {
         /[.*+?^${}()|[\]\\]/g,
         "\\$&"
     );
-    const searchableFields = ["subject", "location", "price", "spaces"];
+    const searchableFields = [
+        "subject",
+        "location",
+        "price",
+        "spaces",
+        "teacher",
+        "firstName",
+        "lastName",
+        "teacher.firstName",
+        "teacher.lastName"
+    ];
     const matchingFields = searchableFields.map(field => ({
         $regexMatch: {
             input: {
@@ -132,13 +142,12 @@ app.post("/orders", async function(request, response) {
         quantities[id] = (quantities[id] || 0) + item.quantity;
     }
 
-    const lessonCollection = db1.collection("Lesson");
     const orderCollection = db1.collection("Orders");
-
+    const lessonCollection = db1.collection("Lesson");
     const updatedLessons = [];
 
     try {
-        // Reduce spaces for each lesson
+        // Reduce spaces atomically, only when enough are still available
         for (const id in quantities) {
             const quantity = quantities[id];
 
@@ -154,7 +163,7 @@ app.post("/orders", async function(request, response) {
 
             if (result.modifiedCount === 0) {
                 throw new Error(
-                    "Not enough spaces available for lesson " + id
+                    "Lesson " + id + " was not found or has insufficient spaces."
                 );
             }
 
@@ -173,29 +182,71 @@ app.post("/orders", async function(request, response) {
         });
 
     } catch (error) {
+        let rollbackFailed = false;
 
-        // Restore spaces if an error occurs
         for (const item of updatedLessons) {
-            await lessonCollection.updateOne(
-                { id: item.id },
-                { $inc: { spaces: item.quantity } }
-            );
+            try {
+                const rollback = await lessonCollection.updateOne(
+                    { id: item.id },
+                    { $inc: { spaces: item.quantity } }
+                );
+
+                if (rollback.matchedCount === 0) {
+                    throw new Error("Lesson " + item.id + " was not found.");
+                }
+            } catch (rollbackError) {
+                rollbackFailed = true;
+                console.error("Unable to restore lesson spaces.", rollbackError);
+            }
         }
 
         console.error(error);
 
-        response.status(400).json({
-            error: error.message || "Unable to place order."
+        response.status(rollbackFailed ? 500 : 400).json({
+            error: rollbackFailed
+                ? "Order failed and lesson spaces could not be restored."
+                : error.message || "Unable to place order."
         });
     }
 });
 
-// PUT: Update available lesson spaces
+// PUT: Update lesson attributes
 app.put("/lessons/:id", async function(request, response) {
     const id = Number(request.params.id);
-    const spaces = request.body.spaces;
+    const updates = request.body;
 
-    if (!Number.isInteger(spaces) || spaces < 0) {
+    if (
+        !updates ||
+        typeof updates !== "object" ||
+        Array.isArray(updates) ||
+        Object.keys(updates).length === 0
+    ) {
+        return response.status(400).json({
+            error: "At least one lesson attribute is required."
+        });
+    }
+
+    const attributeNames = Object.keys(updates);
+
+    if (
+        attributeNames.some(name =>
+            !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ||
+            name === "_id" ||
+            name === "id" ||
+            name === "__proto__" ||
+            name === "prototype" ||
+            name === "constructor"
+        )
+    ) {
+        return response.status(400).json({
+            error: "Lesson attributes must be valid mutable field names."
+        });
+    }
+
+    if (
+        Object.prototype.hasOwnProperty.call(updates, "spaces") &&
+        (!Number.isInteger(updates.spaces) || updates.spaces < 0)
+    ) {
         return response.status(400).json({
             error: "Spaces must be a valid non-negative integer."
         });
@@ -206,7 +257,7 @@ app.put("/lessons/:id", async function(request, response) {
 
         const result = await collection.updateOne(
             { id: id },
-            { $set: { spaces: spaces } }
+            { $set: updates }
         );
 
         if (result.matchedCount === 0) {
@@ -216,14 +267,14 @@ app.put("/lessons/:id", async function(request, response) {
         }
 
         response.json({
-            message: "Lesson spaces updated successfully."
+            message: "Lesson updated successfully."
         });
 
     } catch (error) {
         console.error(error);
 
         response.status(500).json({
-            error: "Unable to update lesson spaces."
+            error: "Unable to update lesson."
         });
     }
 });
