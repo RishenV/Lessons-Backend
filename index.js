@@ -113,6 +113,37 @@ app.get("/lessons", async function(request, response) {
     response.send(results);
 });
 
+// GET: Retrieve the number of slots purchased for a lesson
+app.get("/enrolment/:lessonid", async function(request, response) {
+    const lessonId = Number(request.params.lessonid);
+
+    if (!Number.isInteger(lessonId)) {
+        return response.status(400).json({
+            error: "Lesson ID must be an integer."
+        });
+    }
+
+    try {
+        const results = await db1.collection("Orders").aggregate([
+            { $unwind: "$lessons" },
+            { $match: { "lessons.id": lessonId } },
+            {
+                $group: {
+                    _id: null,
+                    enrolment: { $sum: "$lessons.quantity" }
+                }
+            }
+        ]).toArray();
+
+        response.json(results.length === 0 ? 0 : results[0].enrolment);
+    } catch (error) {
+        console.error(error);
+        response.status(500).json({
+            error: "Unable to retrieve lesson enrolment."
+        });
+    }
+});
+
 // POST: Place a new order
 app.post("/orders", async function(request, response) {
     const body = request.body;
