@@ -124,6 +124,21 @@ app.get("/enrolment/:lessonid", async function(request, response) {
     }
 
     try {
+        const lesson = await db1.collection("Lesson").findOne(
+            { id: lessonId },
+            { projection: { spaces: 1, totalSpaces: 1 } }
+        );
+
+        if (
+            lesson &&
+            Number.isInteger(lesson.totalSpaces) &&
+            Number.isInteger(lesson.spaces)
+        ) {
+            return response.json(
+                Math.max(0, lesson.totalSpaces - lesson.spaces)
+            );
+        }
+
         const results = await db1.collection("Orders").aggregate([
             { $unwind: "$lessons" },
             { $match: { "lessons.id": lessonId } },
@@ -148,6 +163,8 @@ app.get("/enrolment/:lessonid", async function(request, response) {
 app.post("/orders", async function(request, response) {
     const body = request.body;
     const lessons = body && body.lessons;
+    const isFrontendOrder =
+        request.get("x-frontend-order") === "true";
 
     // Validate order
     if (
@@ -178,37 +195,42 @@ app.post("/orders", async function(request, response) {
     const updatedLessons = [];
 
     try {
-        // Reduce spaces atomically, only when enough are still available
-        for (const id in quantities) {
-            const quantity = quantities[id];
+        // Postman/API POST requests update spaces directly.
+        // Frontend POST requests leave spaces for the frontend PUT requests.
+        if (!isFrontendOrder) {
+            for (const id in quantities) {
+                const quantity = quantities[id];
 
-            const result = await lessonCollection.updateOne(
-                {
-                    id: Number(id),
-                    spaces: { $gte: quantity }
-                },
-                {
-                    $inc: { spaces: -quantity }
-                }
-            );
-
-            if (result.modifiedCount === 0) {
-                throw new Error(
-                    "Lesson " + id + " was not found or has insufficient spaces."
+                const result = await lessonCollection.updateOne(
+                    {
+                        id: Number(id),
+                        spaces: { $gte: quantity }
+                    },
+                    {
+                        $inc: { spaces: -quantity }
+                    }
                 );
-            }
 
-            updatedLessons.push({
-                id: Number(id),
-                quantity: quantity
-            });
+                if (result.modifiedCount === 0) {
+                    throw new Error(
+                        "Lesson " + id + " was not found or has insufficient spaces."
+                    );
+                }
+
+                updatedLessons.push({
+                    id: Number(id),
+                    quantity: quantity
+                });
+            }
         }
 
         // Save order in MongoDB
         const result = await orderCollection.insertOne(body);
 
         response.status(201).json({
-            message: "Order saved and lesson spaces updated successfully.",
+            message: isFrontendOrder
+                ? "Order saved successfully."
+                : "Order saved and lesson spaces updated successfully.",
             orderId: result.insertedId
         });
 
@@ -264,6 +286,7 @@ app.put("/lessons/:id", async function(request, response) {
             !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ||
             name === "_id" ||
             name === "id" ||
+            name === "totalSpaces" ||
             name === "__proto__" ||
             name === "prototype" ||
             name === "constructor"
@@ -288,7 +311,9 @@ app.put("/lessons/:id", async function(request, response) {
 
         const result = await collection.updateOne(
             { id: id },
-            { $set: updates }
+            {
+                $set: updates
+            }
         );
 
         if (result.matchedCount === 0) {

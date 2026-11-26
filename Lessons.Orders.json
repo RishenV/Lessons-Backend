@@ -1,0 +1,17 @@
+[{
+  "_id": {
+    "$oid": "6b082be1f5a98950663e24d4"
+  },
+  "name": "Test",
+  "phone": "446454454",
+  "lessons": [
+    {
+      "id": 2,
+      "quantity": 2
+    },
+    {
+      "id": 7,
+      "quantity": 3
+    }
+  ]
+}]

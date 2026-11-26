@@ -1,0 +1,120 @@
+[{
+  "_id": {
+    "$oid": "6af3038f2295253ab7894278"
+  },
+  "id": 1,
+  "subject": "Mathematics",
+  "location": "Room 1",
+  "price": 300,
+  "spaces": 5,
+  "images": "calculator.png",
+  "teacher": "Sophia Williams"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab7894279"
+  },
+  "id": 2,
+  "subject": "Chemistry",
+  "location": "Science Lab",
+  "price": 250,
+  "spaces": 5,
+  "images": "flask.png",
+  "teacher": "Ethan Brown"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab789427a"
+  },
+  "id": 3,
+  "subject": "English",
+  "location": "Room 2",
+  "price": 250,
+  "spaces": 5,
+  "images": "language.png",
+  "teacher": "Noah Anderson"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab789427b"
+  },
+  "id": 4,
+  "subject": "Computer Science",
+  "location": "Computer Lab",
+  "price": 500,
+  "spaces": 5,
+  "images": "laptop-code.png",
+  "teacher": "Olivia Johnson"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab789427c"
+  },
+  "id": 5,
+  "subject": "Geography",
+  "location": "Room 3",
+  "price": 350,
+  "spaces": 5,
+  "images": "earth.png",
+  "teacher": "Noah Anderson"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab789427d"
+  },
+  "id": 6,
+  "subject": "Music",
+  "location": "Music Room",
+  "price": 300,
+  "spaces": 5,
+  "images": "music.png",
+  "teacher": "Sophia Williams"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab789427e"
+  },
+  "id": 7,
+  "subject": "Art",
+  "location": "Art Studio",
+  "price": 250,
+  "spaces": 5,
+  "images": "art.png",
+  "teacher": "Sophia Williams"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab789427f"
+  },
+  "id": 8,
+  "subject": "Physics",
+  "location": "Science Lab",
+  "price": 400,
+  "spaces": 5,
+  "images": "atom.png",
+  "teacher": "Sophia Williams"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab7894280"
+  },
+  "id": 9,
+  "subject": "French",
+  "location": "Room 4",
+  "price": 200,
+  "spaces": 5,
+  "images": "language.png",
+  "teacher": "Liam Carter"
+},
+{
+  "_id": {
+    "$oid": "6af3038f2295253ab7894281"
+  },
+  "id": 10,
+  "subject": "Economics",
+  "location": "Room 5",
+  "price": 300,
+  "spaces": 5,
+  "images": "chart-line.png",
+  "teacher": "Ethan Brown"
+}]
